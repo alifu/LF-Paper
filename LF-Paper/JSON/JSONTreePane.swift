@@ -13,7 +13,7 @@ struct JSONTreePane: View {
     @State private var search = JSONTreeSearch.Result.everything
 
     var body: some View {
-        let session = model.json
+        let session = model.activeJSONSession
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
                 TextField("Filter, or a JSONPath query such as $..name", text: $query)
@@ -71,7 +71,7 @@ struct JSONTreePane: View {
     }
 
     private func updateFilter() {
-        search = model.json.tree.map { JSONTreeSearch.result(for: query, in: $0.value) } ?? .everything
+        search = model.activeJSONSession.tree.map { JSONTreeSearch.result(for: query, in: $0.value) } ?? .everything
     }
 }
 

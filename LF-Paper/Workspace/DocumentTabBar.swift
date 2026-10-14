@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// The pinned Scratch tab, then a row of tabs for the open files: click to switch, × (or ⌘W) to close.
+/// The pinned Scratch and JSON tabs, then a row of tabs for the open files: click to switch, × (or ⌘W) to close.
 /// A dot marks unsaved changes.
 struct DocumentTabBar: View {
     let model: WorkspaceModel
@@ -22,6 +22,17 @@ struct DocumentTabBar: View {
                 tooltip: "Scratchpad: never saved (⇧⌘E)"
             )
             .fixedSize(horizontal: true, vertical: false) // pinned: only as wide as its label
+            Divider()
+            DocumentTab(
+                name: "JSON",
+                systemImage: "curlybraces",
+                isActive: model.isJSONPreviewActive,
+                hasUnsavedChanges: false,
+                onSelect: { model.showJSONPreview() },
+                onClose: nil,
+                tooltip: "JSON preview: paste JSON to see it as a tree, never saved (⇧⌘J)"
+            )
+            .fixedSize(horizontal: true, vertical: false)
             Divider()
             fileTabs
         }
@@ -64,7 +75,7 @@ private struct DocumentTab: View {
     let isActive: Bool
     let hasUnsavedChanges: Bool
     let onSelect: () -> Void
-    /// `nil` for a tab that can't be closed (the Scratch tab).
+    /// `nil` for a tab that can't be closed (the pinned tabs).
     let onClose: (() -> Void)?
     var tooltip: String?
 

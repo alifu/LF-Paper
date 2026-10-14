@@ -22,7 +22,7 @@ extension WorkspaceModel {
 
     /// Highlights a value's source text (from the last successful parse); keeps focus where it is.
     func revealJSONValue(at path: JSONPath) {
-        guard let range = json.sourceRanges[path] else { return }
+        guard let range = activeJSONSession.sourceRanges[path] else { return }
         reveal(range, focusesEditor: false)
     }
 

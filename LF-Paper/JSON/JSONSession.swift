@@ -47,17 +47,21 @@ final class JSONSession {
             reset()
             return
         }
-        let isNewDocument = document.id != documentID
-        guard isNewDocument || document.text != analyzedText else { return } // e.g. saved or renamed
-        documentID = document.id
-        analyzedText = document.text
+        textDidChange(document.text, documentID: document.id)
+    }
+
+    /// Call whenever the text being analyzed changes; a different `documentID` starts over.
+    func textDidChange(_ text: String, documentID id: UUID) {
+        let isNewDocument = id != documentID
+        guard isNewDocument || text != analyzedText else { return } // e.g. saved or renamed
+        documentID = id
+        analyzedText = text
         if isNewDocument {
             lastValid = nil
             status = .analyzing
         }
 
         analysisTask?.cancel()
-        let text = document.text
         analysisTask = Task { [weak self] in
             if !isNewDocument {
                 try? await Task.sleep(for: Self.analysisDelay) // cancelled sleeps end early; checked below
@@ -89,7 +93,8 @@ final class JSONSession {
         }
     }
 
-    private func reset() {
+    /// Clears the tree and status, as when no JSON is showing.
+    func reset() {
         analysisTask?.cancel()
         analysisTask = nil
         documentID = nil

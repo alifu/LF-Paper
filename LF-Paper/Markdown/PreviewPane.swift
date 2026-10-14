@@ -10,7 +10,10 @@ struct PreviewPane: View {
     let model: WorkspaceModel
 
     var body: some View {
-        if let document = model.document {
+        if model.isJSONPreviewActive {
+            JSONTreePane(model: model)
+                .id(model.jsonPreviewID) // not the open file's tree, even at the same version
+        } else if let document = model.document {
             switch FileKind(fileExtension: document.url.pathExtension) {
             case .markdown:
                 MarkdownPreviewView(

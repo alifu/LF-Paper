@@ -26,11 +26,11 @@ struct WorkspaceView: View {
                 Divider()
                 HSplitView {
                     // The scratchpad has no preview; it always gets the full width.
-                    if model.editorLayout.showsEditor || model.isScratchpadActive {
+                    if model.editorLayout.showsEditor || model.isScratchpadActive || model.isJSONPreviewActive {
                         EditorPane(model: model)
                             .frame(minWidth: 300, maxWidth: .infinity, maxHeight: .infinity)
                     }
-                    if model.editorLayout.showsPreview && !model.isScratchpadActive {
+                    if (model.editorLayout.showsPreview || model.isJSONPreviewActive) && !model.isScratchpadActive {
                         PreviewPane(model: model)
                             .frame(minWidth: 240, maxWidth: .infinity, maxHeight: .infinity)
                     }
@@ -52,7 +52,7 @@ struct WorkspaceView: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                .disabled(model.isScratchpadActive)
+                .disabled(model.isScratchpadActive || model.isJSONPreviewActive)
                 .help("Editor, editor and preview, or preview only (⌥⌘P shows or hides the preview)")
             }
         }
@@ -148,6 +148,7 @@ struct WorkspaceView: View {
 
     private var subtitle: String {
         if model.isScratchpadActive { return "Scratchpad" }
+        if model.isJSONPreviewActive { return "JSON Preview" }
         guard let name = model.document?.url.lastPathComponent else { return "" }
         return model.activeTabHasUnsavedChanges ? "\(name) — Edited" : name
     }

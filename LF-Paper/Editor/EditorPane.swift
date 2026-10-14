@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// The editor column: the scratchpad, the open document, or a hint when neither is showing.
+/// The editor column: the scratchpad, the JSON tab, the open document, or a hint when neither is showing.
 struct EditorPane: View {
     /// What the one editor shows. Keeping a single `CodeTextView` (rather than one per branch)
     /// keeps its coordinator, and with it every document's undo history, across switches.
@@ -30,7 +30,7 @@ struct EditorPane: View {
                 if model.isScratchpadActive {
                     ScratchpadBar(model: model)
                     Divider()
-                } else {
+                } else if !model.isJSONPreviewActive {
                     documentBars
                 }
                 CodeTextView(
@@ -64,6 +64,9 @@ struct EditorPane: View {
     private var content: Content? {
         if model.isScratchpadActive {
             return Content(text: model.scratchpadText, id: model.scratchpadID, fileKind: nil) { model.updateScratchpadText($0) }
+        }
+        if model.isJSONPreviewActive {
+            return Content(text: model.jsonPreviewText, id: model.jsonPreviewID, fileKind: .json) { model.updateJSONPreviewText($0) }
         }
         return model.document.map { document in
             Content(

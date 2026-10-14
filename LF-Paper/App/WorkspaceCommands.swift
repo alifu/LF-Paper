@@ -52,7 +52,7 @@ struct WorkspaceCommands: Commands {
         CommandGroup(replacing: .saveItem) {
             Button(workspace?.document == nil ? "Close" : "Close Tab") { close() }
                 .keyboardShortcut("w")
-                .disabled(workspace?.isScratchpadActive == true) // the Scratch tab can't be closed
+                .disabled(workspace?.isScratchpadActive == true || workspace?.isJSONPreviewActive == true) // the pinned tabs can't be closed
             Button("Save") { workspace?.save() }
                 .keyboardShortcut("s")
                 .disabled(workspace?.activeTabHasUnsavedChanges != true)
@@ -116,7 +116,7 @@ struct WorkspaceCommands: Commands {
     /// Closes the active tab, or the window when no file is open (or another window is in front).
     /// Does nothing while the scratchpad is showing.
     private func close() {
-        guard workspace?.isScratchpadActive != true else { return }
+        guard workspace?.isScratchpadActive != true, workspace?.isJSONPreviewActive != true else { return }
         if let workspace, workspace.document != nil {
             workspace.closeActiveTab()
         } else {
@@ -155,7 +155,7 @@ struct WorkspaceCommands: Commands {
             }
         }
         .keyboardShortcut("p", modifiers: [.command, .option])
-        .disabled(workspace == nil || workspace?.isScratchpadActive == true)
+        .disabled(workspace == nil || workspace?.isScratchpadActive == true || workspace?.isJSONPreviewActive == true)
         Divider()
         scratchpadItems
         Divider()
@@ -186,6 +186,10 @@ struct WorkspaceCommands: Commands {
         Button(isShowing ? "Hide Scratchpad" : "Show Scratchpad") { workspace?.toggleScratchpad() }
             .keyboardShortcut("e", modifiers: [.command, .shift])
             .disabled(workspace == nil || (isShowing && workspace?.tabs.isEmpty == true))
+        let isShowingJSON = workspace?.isJSONPreviewActive == true
+        Button(isShowingJSON ? "Hide JSON Preview" : "Show JSON Preview") { workspace?.toggleJSONPreview() }
+            .keyboardShortcut("j", modifiers: [.command, .shift])
+            .disabled(workspace == nil || (isShowingJSON && workspace?.tabs.isEmpty == true))
         Button("Copy Scratchpad") { workspace?.copyScratchpad() }
             .keyboardShortcut("c", modifiers: [.command, .option, .shift])
             .disabled(workspace?.scratchpadText.isEmpty != false)

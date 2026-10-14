@@ -57,6 +57,8 @@ final class WorkspaceModel {
     @ObservationIgnored let tabSessions: TabSessionStore
 
     let scratchpad = ScratchpadState()
+    /// The JSON preview tab: pasted JSON and its tree, never saved.
+    let jsonPreview = JSONPreviewState()
     /// Every Markdown and JSON file under the folder, for Quick Open and Search in Folder.
     private(set) var fileIndex: [IndexedFile] = []
     /// The indexing in progress; tests await it.
@@ -128,11 +130,11 @@ final class WorkspaceModel {
     /// The open files, in tab order.
     var tabs: [OpenDocument] { openTabs.documents }
 
-    /// The file in the active tab; `nil` while the scratchpad is showing.
-    var document: OpenDocument? { isScratchpadActive ? nil : openTabs.active }
+    /// The file in the active tab; `nil` while the scratchpad or the JSON preview is showing.
+    var document: OpenDocument? { isScratchpadActive || isJSONPreviewActive ? nil : openTabs.active }
 
-    /// Everything the editor keeps an undo history for: the open files and the scratchpad.
-    var editorDocumentIDs: Set<UUID> { Set(tabs.map(\.id)).union([scratchpadID]) }
+    /// Everything the editor keeps an undo history for: the open files, the scratchpad and the JSON preview.
+    var editorDocumentIDs: Set<UUID> { Set(tabs.map(\.id)).union([scratchpadID, jsonPreview.id]) }
 
     /// Whether any tab has unsaved changes.
     var hasUnsavedChanges: Bool { openTabs.hasUnsavedChanges }
@@ -359,8 +361,18 @@ final class WorkspaceModel {
 
     /// Shows or hides the scratchpad, telling the JSON session the visible document changed.
     func setScratchpadActive(_ isActive: Bool) {
-        guard scratchpad.isActive != isActive else { return }
-        scratchpad.isActive = isActive
+        setPinnedTabs(scratchpad: isActive, jsonPreview: false)
+    }
+
+    /// Shows or hides the JSON preview tab; like the scratchpad it replaces the file tab on screen.
+    func setJSONPreviewActive(_ isActive: Bool) {
+        setPinnedTabs(scratchpad: false, jsonPreview: isActive)
+    }
+
+    private func setPinnedTabs(scratchpad isScratchpadActive: Bool, jsonPreview isJSONPreviewActive: Bool) {
+        guard scratchpad.isActive != isScratchpadActive || jsonPreview.isActive != isJSONPreviewActive else { return }
+        scratchpad.isActive = isScratchpadActive
+        jsonPreview.isActive = isJSONPreviewActive
         json.documentDidChange(document)
     }
 
