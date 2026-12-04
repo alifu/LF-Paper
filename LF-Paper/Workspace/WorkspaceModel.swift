@@ -66,6 +66,8 @@ final class WorkspaceModel {
     /// Files opened in this window, newest first.
     private(set) var recentFiles: [URL] = []
     var isQuickOpenPresented = false
+    /// A JSON file too large for the editor, for the view to open in the large-file viewer.
+    var largeJSONRequest: URL?
     var sidebarMode: SidebarMode = .files
     /// Changes whenever Search in Folder should take keyboard focus.
     private(set) var searchFocusRequest: UUID?
@@ -126,6 +128,9 @@ final class WorkspaceModel {
     }
 
     var rootURL: URL? { folderTree.root }
+
+    /// JSON files bigger than this (in bytes) open in the large-file viewer instead of a tab.
+    var largeFileThreshold: Int { AppSettings.largeFileThreshold(in: bookmarkStore.defaults) }
 
     /// The open files, in tab order.
     var tabs: [OpenDocument] { openTabs.documents }
@@ -428,6 +433,12 @@ final class WorkspaceModel {
               let item = item(at: selection),
               !item.isFolder
         else { return }
+        guard !opensInLargeFileViewer(item.url) else {
+            largeJSONRequest = item.url
+            // Point the sidebar back at the open tab, so choosing this file again opens the viewer again.
+            syncSelectionWithActiveTab()
+            return
+        }
         setScratchpadActive(false)
         if let open = openTabs.document(at: item.url) {
             openTabs = openTabs.activating(open.id)

@@ -33,6 +33,14 @@ final class TestWorkspace {
         UserDefaults.standard.removePersistentDomain(forName: suiteName)
     }
 
+    /// The throwaway settings this workspace reads.
+    var defaults: UserDefaults? { UserDefaults(suiteName: suiteName) }
+
+    /// A top-level file in the folder.
+    func url(_ name: String) -> URL {
+        folder.url.appending(path: name)
+    }
+
     /// Opens a top-level file in a tab.
     func open(_ name: String) throws {
         model.selection = try #require(model.children(of: folder.url).first { $0.name == name }).url

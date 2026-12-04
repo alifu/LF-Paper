@@ -40,6 +40,17 @@ struct LF_PaperApp: App {
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
 
+        WindowGroup("Large JSON", id: LargeJSONView.windowID, for: URL.self) { $url in
+            if let url {
+                LargeJSONView(url: url)
+                    .followsAppearanceSetting()
+            }
+        }
+        .defaultSize(width: 1100, height: 700)
+        // Opened for one file from a workspace; access to it may not survive a relaunch.
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+
         Settings {
             SettingsView()
                 .followsAppearanceSetting()

@@ -15,6 +15,7 @@ struct SettingsView: View {
     @AppStorage(AppSettings.Key.editorTheme) private var editorTheme = AppSettings.defaultEditorTheme
     @State private var isEditingCustomTheme = false
     @AppStorage(AppSettings.Key.unsavedChangesOnClose) private var closeBehavior = UnsavedChangesOnClose.ask
+    @AppStorage(AppSettings.Key.largeFileThresholdMB) private var largeFileThresholdMB = AppSettings.defaultLargeFileThresholdMB
 
     var body: some View {
         Form {
@@ -52,6 +53,14 @@ struct SettingsView: View {
                 ForEach(JSONIndentationSetting.allCases) { Text($0.title).tag($0) }
             }
             .fixedSize()
+
+            Stepper(
+                "Large JSON files: over \(largeFileThresholdMB) MB",
+                value: $largeFileThresholdMB,
+                in: AppSettings.largeFileThresholdRange,
+                step: 10
+            )
+            Caption("Bigger JSON files open read-only in a viewer that can browse, search and analyze files of several gigabytes.")
 
             Toggle("Save files automatically", isOn: $autosaves)
             Caption("Edits are saved a moment after you stop typing.")

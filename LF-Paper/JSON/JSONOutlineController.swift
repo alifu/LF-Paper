@@ -239,13 +239,18 @@ final class JSONOutlineCellView: NSTableCellView {
     }
 
     func configure(with node: JSONTreeNode) {
-        let style = JSONKindStyle(kind: node.kind)
+        configure(title: node.title, kind: node.kind, summary: node.summary)
+    }
+
+    /// Also used by the large-file tree, whose nodes are a different type.
+    func configure(title: String, kind: JSONTreeNode.Kind, summary: String) {
+        let style = JSONKindStyle(kind: kind)
         icon.image = NSImage(systemSymbolName: style.symbolName, accessibilityDescription: style.name)
         icon.contentTintColor = style.color
-        titleField.stringValue = node.title
-        summaryField.stringValue = node.summary
-        summaryField.textColor = node.isExpandable || node.children != nil ? .secondaryLabelColor : style.color
-        setAccessibilityLabel("\(node.title), \(style.name), \(node.summary)")
+        titleField.stringValue = title
+        summaryField.stringValue = summary
+        summaryField.textColor = kind == .object || kind == .array ? .secondaryLabelColor : style.color
+        setAccessibilityLabel("\(title), \(style.name), \(summary)")
     }
 }
 

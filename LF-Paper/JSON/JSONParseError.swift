@@ -38,10 +38,11 @@ nonisolated struct JSONParseError: Error, Equatable, Sendable {
 
 nonisolated extension JSONParseError: LocalizedError {
     var errorDescription: String? {
-        "Line \(line), column \(column): \(explanation)"
+        "Line \(line), column \(column): \(Self.explanation(for: reason))"
     }
 
-    private var explanation: String {
+    /// What went wrong, in a sentence. Also used for large files, which report byte positions.
+    static func explanation(for reason: Reason) -> String {
         switch reason {
         case .unexpectedEnd(let expected):
             "Expected \(expected) but the text ended."
