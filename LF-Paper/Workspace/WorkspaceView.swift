@@ -14,6 +14,7 @@ struct WorkspaceView: View {
     @State private var window: NSWindow?
     @State private var closeGuard: WindowCloseGuard?
     @State private var columnVisibility = NavigationSplitViewVisibility.automatic
+    @Environment(\.openWindow) private var openWindow
     @AppStorage(AppSettings.Key.autosaves) private var autosaves = false
 
     var body: some View {
@@ -96,6 +97,11 @@ struct WorkspaceView: View {
         }
         .onChange(of: model.sidebarRevealRequest) {
             columnVisibility = .all // the path bar showed a folder or file in it
+        }
+        .onChange(of: model.largeJSONRequest) { _, url in
+            guard let url else { return }
+            openWindow(id: LargeJSONView.windowID, value: url)
+            model.didOpenLargeJSONViewer()
         }
         .sheet(isPresented: isReviewingReplacements) {
             ReplacePreviewSheet(model: model)

@@ -63,5 +63,7 @@ nonisolated enum PreviewPage {
         img { max-width: 100%; }
         hr { border: 0; border-top: 1px solid var(--border); margin: 1.5em 0; }
         li > input[type="checkbox"] { margin-right: 0.4em; }
+        mark.lf-find { background: rgba(255, 213, 0, 0.45); color: inherit; border-radius: 2px; }
+        mark.lf-find.lf-find-current { background: #ff9632; color: #1f2328; }
         """
 }

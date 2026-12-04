@@ -40,7 +40,7 @@ extension WorkspaceModel {
     }
 
     private func readRestoredFile(_ url: URL) -> String? {
-        guard fileService.exists(url) else { return nil }
+        guard fileService.exists(url), !opensInLargeFileViewer(url) else { return nil }
         do throws(AppError) {
             return try fileService.read(url)
         } catch {

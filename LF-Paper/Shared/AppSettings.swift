@@ -16,6 +16,7 @@ nonisolated enum AppSettings {
         static let wrapsLines = "settings.wrapsLines"
         static let editorTheme = "settings.editorTheme"
         static let customTheme = "settings.customTheme"
+        static let largeFileThresholdMB = "settings.largeFileThresholdMB"
     }
 
     enum Zoom {
@@ -33,6 +34,18 @@ nonisolated enum AppSettings {
     static let fontSizeStep = 1.0
     /// How long after typing stops an autosave happens.
     static let autosaveDelay: Duration = .seconds(1)
+
+    /// JSON files bigger than this (in MB) open read-only in the large-file viewer, not the editor.
+    static let defaultLargeFileThresholdMB = 100
+    static let largeFileThresholdRange: ClosedRange<Int> = 10...4_096
+    private static let bytesPerMegabyte = 1 << 20
+
+    /// The large-file threshold in bytes, from Settings.
+    static func largeFileThreshold(in defaults: UserDefaults = .standard) -> Int {
+        let stored = defaults.object(forKey: Key.largeFileThresholdMB) as? Int ?? defaultLargeFileThresholdMB
+        let megabytes = min(max(stored, largeFileThresholdRange.lowerBound), largeFileThresholdRange.upperBound)
+        return megabytes * bytesPerMegabyte
+    }
 
     static func clampedFontSize(_ size: Double) -> Double {
         min(max(size, fontSizeRange.lowerBound), fontSizeRange.upperBound)
