@@ -13,6 +13,9 @@ import WebKit
 /// Scroll sync: blocks carry their source line (`data-sourcepos`). The app reads where they are
 /// and scrolls the page itself, and a listener in the app's own script world (which the page can't
 /// see or call) reports where the reader scrolls.
+///
+/// Find: a script in the same world highlights matches (`PreviewSearch`). The active search runs
+/// again whenever the content changes, so highlights survive re-renders.
 final class MarkdownPreviewController: NSObject {
     private struct RenderRequest: Equatable {
         let markdown: String
@@ -41,7 +44,7 @@ final class MarkdownPreviewController: NSObject {
         ]);
         """
 
-    let webView: WKWebView
+    let webView: PreviewWebView
     private let assetHandler: PreviewAssetSchemeHandler
     private var pageURL: URL?
     private var isPageLoaded = false
@@ -63,6 +66,17 @@ final class MarkdownPreviewController: NSObject {
     private var anchorsWidth: CGFloat = 0
     private var lastScrolledOffset: Double?
     private var ignoresScrollReportsUntil = ContinuousClock.now
+    private var activeFind: PreviewFindQuery?
+    /// The matches the page shows now.
+    private(set) var findResult = PreviewFindResult.none
+    /// Called when a search runs again by itself, after the content changed.
+    var onFindResult: (PreviewFindResult) -> Void = { _ in }
+
+    /// Edit › Find actions sent to the preview while it has focus.
+    var onTextFinderAction: (NSTextFinder.Action) -> Void {
+        get { webView.onTextFinderAction }
+        set { webView.onTextFinderAction = newValue }
+    }
 
     override init() {
         let assetHandler = PreviewAssetSchemeHandler()
@@ -77,8 +91,14 @@ final class MarkdownPreviewController: NSObject {
             forMainFrameOnly: true,
             in: .defaultClient
         ))
+        configuration.userContentController.addUserScript(WKUserScript(
+            source: PreviewSearch.script,
+            injectionTime: .atDocumentEnd,
+            forMainFrameOnly: true,
+            in: .defaultClient
+        ))
         self.assetHandler = assetHandler
-        webView = WKWebView(frame: .zero, configuration: configuration)
+        webView = PreviewWebView(frame: .zero, configuration: configuration)
         super.init()
         messages.controller = self
         webView.navigationDelegate = self
@@ -120,12 +140,68 @@ final class MarkdownPreviewController: NSObject {
         let url = PreviewAssets.baseURL(for: documentFolder)
         if url == pageURL, isPageLoaded {
             await replaceContent(with: bodyHTML, scrollsToTop: scrollsToTop)
+            await refreshFind(isNewDocument: scrollsToTop)
             return
         }
         pageURL = url
         isPageLoaded = false
         webView.loadHTMLString(PreviewPage.html(body: bodyHTML), baseURL: url)
         await withCheckedContinuation { loadWaiters.append($0) }
+        await refreshFind(isNewDocument: true)
+    }
+
+    // MARK: Find
+
+    /// Highlights every match of `query` and makes the first one current; `nil` clears.
+    /// Before the page has loaded, the search waits and runs once it has.
+    func find(_ query: PreviewFindQuery?) async -> PreviewFindResult {
+        activeFind = query.flatMap { $0.text.isEmpty ? nil : $0 }
+        guard isPageLoaded else {
+            findResult = .none
+            return findResult
+        }
+        guard let activeFind else {
+            return await runFind("return lfFind.clear();", arguments: [:])
+        }
+        return await search(activeFind, preferred: 0, reveals: true)
+    }
+
+    func findNext() async -> PreviewFindResult {
+        await step(by: 1)
+    }
+
+    func findPrevious() async -> PreviewFindResult {
+        await step(by: -1)
+    }
+
+    private func step(by delta: Int) async -> PreviewFindResult {
+        guard isPageLoaded, activeFind != nil, findResult.count > 0 else { return findResult }
+        return await runFind("return lfFind.step(delta);", arguments: ["delta": delta])
+    }
+
+    private func search(_ query: PreviewFindQuery, preferred: Int, reveals: Bool) async -> PreviewFindResult {
+        await runFind(
+            "return lfFind.search(query, caseSensitive, preferred, reveal);",
+            arguments: ["query": query.text, "caseSensitive": query.isCaseSensitive, "preferred": preferred, "reveal": reveals]
+        )
+    }
+
+    private func runFind(_ script: String, arguments: [String: Any]) async -> PreviewFindResult {
+        do {
+            let value = try await webView.callAsyncJavaScript(script, arguments: arguments, contentWorld: .defaultClient)
+            findResult = PreviewSearch.result(from: value)
+        } catch {
+            Self.logger.error("Could not search the preview: \(error.localizedDescription)")
+            findResult = .none
+        }
+        return findResult
+    }
+
+    /// After new content: find the same text again, keeping the current match where possible.
+    private func refreshFind(isNewDocument: Bool) async {
+        guard let activeFind, isPageLoaded else { return }
+        let preferred = isNewDocument ? 0 : findResult.current ?? 0
+        onFindResult(await search(activeFind, preferred: preferred, reveals: false))
     }
 
     // MARK: Scroll sync
