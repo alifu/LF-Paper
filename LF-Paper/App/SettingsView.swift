@@ -55,12 +55,12 @@ struct SettingsView: View {
             .fixedSize()
 
             Stepper(
-                "Large JSON files: over \(largeFileThresholdMB) MB",
+                "Large files: over \(largeFileThresholdMB) MB",
                 value: $largeFileThresholdMB,
                 in: AppSettings.largeFileThresholdRange,
                 step: 10
             )
-            Caption("Bigger JSON files open read-only in a viewer that can browse, search and analyze files of several gigabytes.")
+            Caption("Bigger files open read-only in a viewer that can search files of several gigabytes. JSON files also get a tree to browse and analyze.")
 
             Toggle("Save files automatically", isOn: $autosaves)
             Caption("Edits are saved a moment after you stop typing.")

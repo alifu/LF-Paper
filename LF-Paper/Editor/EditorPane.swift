@@ -58,7 +58,7 @@ struct EditorPane: View {
             ContentUnavailableView(
                 "No File Selected",
                 systemImage: "doc.text",
-                description: Text("Select a Markdown or JSON file in the sidebar, or write in the Scratch tab.")
+                description: Text("Select a file in the sidebar, or write in the Scratch tab.")
             )
         }
     }

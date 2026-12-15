@@ -7,7 +7,7 @@ import Foundation
 import Testing
 @testable import LF_Paper
 
-/// The list of every Markdown and JSON file under a folder, for Quick Open and search.
+/// The list of every file that could be text under a folder, for Quick Open and search.
 struct FileIndexerTests {
     private let folder: TemporaryDirectory
 
@@ -16,6 +16,11 @@ struct FileIndexerTests {
         try folder.makeFile("README.md")
         try folder.makeFile("data.json")
         try folder.makeFile("image.png")
+        try folder.makeFile("notes.txt")
+        try folder.makeFile("Makefile")
+        try folder.makeFile("src/main.rs")
+        try folder.makeFile("archive.zip")
+        try folder.makeFile(".DS_Store")
         try folder.makeFile("docs/guide/intro.markdown")
         try folder.makeFile(".hidden/secret.md")
         try folder.makeFile(".notes.md")
@@ -24,11 +29,19 @@ struct FileIndexerTests {
         try folder.makeFile("App.app/Contents/inside.json")
     }
 
-    @Test func findsSupportedFilesInEveryFolderSortedByPath() {
+    @Test func findsEveryFileThatCouldBeTextInEveryFolderSortedByPath() {
         let files = FileIndexer.index(root: folder.url, includeHidden: false)
 
-        #expect(files.map(\.relativePath) == ["data.json", "docs/guide/intro.markdown", "README.md"])
-        #expect(files.map(\.kind) == [.json, .markdown, .markdown])
+        #expect(files.map(\.relativePath) == ["data.json", "docs/guide/intro.markdown", "Makefile", "notes.txt", "README.md", "src/main.rs"])
+        #expect(files.map(\.kind) == [.json, .markdown, .text, .text, .markdown, .text])
+    }
+
+    @Test func skipsKnownBinaryFilesAndFinderLeftovers() {
+        let paths = FileIndexer.index(root: folder.url, includeHidden: true).map(\.relativePath)
+
+        #expect(!paths.contains("image.png"))
+        #expect(!paths.contains("archive.zip"))
+        #expect(!paths.contains(".DS_Store"))
     }
 
     @Test func includesHiddenFilesOnlyWhenAsked() {

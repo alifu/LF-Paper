@@ -49,7 +49,7 @@ struct QuickOpenPanel: View {
     @ViewBuilder
     private func resultList(_ results: [QuickOpenResult]) -> some View {
         if results.isEmpty {
-            Text(model.fileIndex.isEmpty ? "No Markdown or JSON files in this folder" : "No matching files")
+            Text(model.fileIndex.isEmpty ? "No files in this folder" : "No matching files")
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, minHeight: Self.rowHeight * 2)
         } else {

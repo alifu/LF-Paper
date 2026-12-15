@@ -60,7 +60,7 @@ final class WorkspaceModel {
     let scratchpad = ScratchpadState()
     /// The JSON preview tab: pasted JSON and its tree, never saved.
     let jsonPreview = JSONPreviewState()
-    /// Every Markdown and JSON file under the folder, for Quick Open and Search in Folder.
+    /// Every file that could be text under the folder, for Quick Open and Search in Folder.
     private(set) var fileIndex: [IndexedFile] = []
     /// The indexing in progress; tests await it.
     @ObservationIgnored private(set) var indexTask: Task<Void, Never>?

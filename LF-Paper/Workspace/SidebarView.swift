@@ -89,7 +89,7 @@ struct SidebarView: View {
         ContentUnavailableView {
             Label("No Folder Open", systemImage: "folder")
         } description: {
-            Text("Open a folder to browse its Markdown and JSON files.")
+            Text("Open a folder to browse its files.")
         } actions: {
             Button("Open Folder…") { model.isFolderPickerPresented = true }
         }
