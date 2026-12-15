@@ -31,6 +31,18 @@ final class TemporaryDirectory {
         return fileURL
     }
 
+    /// A file holding exactly these bytes, for encodings and binary data a `String` can't express.
+    @discardableResult
+    func makeFile(_ relativePath: String, data: Data) throws -> URL {
+        let fileURL = try makeFile(relativePath)
+        try data.write(to: fileURL)
+        return fileURL
+    }
+
+    func bytes(of relativePath: String) throws -> Data {
+        try Data(contentsOf: url.appending(path: relativePath))
+    }
+
     @discardableResult
     func makeFolder(_ relativePath: String) throws -> URL {
         let folderURL = url.appending(path: relativePath, directoryHint: .isDirectory)

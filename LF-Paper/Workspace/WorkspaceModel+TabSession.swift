@@ -39,10 +39,10 @@ extension WorkspaceModel {
         reveal(range, focusesEditor: false, highlights: false)
     }
 
-    private func readRestoredFile(_ url: URL) -> String? {
+    private func readRestoredFile(_ url: URL) -> DecodedText? {
         guard fileService.exists(url), !opensInLargeFileViewer(url) else { return nil }
         do throws(AppError) {
-            return try fileService.read(url)
+            return try fileService.readDocument(url)
         } catch {
             Self.logger.error("Could not reopen a tab: \(String(describing: error))")
             return nil

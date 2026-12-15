@@ -53,6 +53,21 @@ struct OpenDocumentTests {
         #expect(!reverted.isDirty)
     }
 
+    @Test func aNewDocumentIsUTF8() {
+        #expect(document.encoding == .utf8)
+    }
+
+    @Test func theEncodingSurvivesEditsMovesSavesAndReverts() {
+        let latin1 = TextEncoding(kind: .windows1252, hasBOM: false)
+        let opened = OpenDocument(url: document.url, text: "café", encoding: latin1)
+
+        let changed = opened.editing("x").moving(to: URL(filePath: "/tmp/other.txt"))
+
+        #expect(changed.encoding == latin1)
+        #expect(changed.markingSaved().encoding == latin1)
+        #expect(changed.reverted().encoding == latin1)
+    }
+
     @Test func markingSavedClearsDirtyState() {
         let saved = document.editing("changed").markingSaved()
 

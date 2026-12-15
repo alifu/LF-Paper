@@ -32,17 +32,17 @@ nonisolated extension TabSession {
         )
     }
 
-    /// Reopens the session's tabs in `folder`. `read` returns a file's text, or `nil` when
+    /// Reopens the session's tabs in `folder`. `read` returns a file's text and encoding, or `nil` when
     /// it's gone or unreadable; such files are skipped. Also returns each tab's remembered
     /// selection, to put back when the tab first shows.
-    func restore(in folder: URL, reading read: (URL) -> String?) -> (tabs: DocumentTabs, pendingSelections: [UUID: NSRange]) {
+    func restore(in folder: URL, reading read: (URL) -> DecodedText?) -> (tabs: DocumentTabs, pendingSelections: [UUID: NSRange]) {
         var restored = DocumentTabs.empty
         var pending: [UUID: NSRange] = [:]
         var activeID: UUID?
         for path in files {
             let url = folder.appending(path: path, directoryHint: .notDirectory)
-            guard let text = read(url) else { continue }
-            let document = OpenDocument(url: url, text: text)
+            guard let decoded = read(url) else { continue }
+            let document = OpenDocument(url: url, text: decoded.text, encoding: decoded.encoding)
             restored = restored.opening(document)
             pending[document.id] = selections[path]
             if path == activeFile { activeID = document.id }

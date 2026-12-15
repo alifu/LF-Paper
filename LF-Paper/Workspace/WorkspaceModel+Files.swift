@@ -196,9 +196,12 @@ extension WorkspaceModel {
         openTabs = openTabs.marking(document.id, missingOnDisk: false)
         guard !document.isDirty else { return }
         do throws(AppError) {
-            let diskText = try fileService.read(document.url)
-            if diskText != document.text {
-                openTabs = openTabs.reloading(document.id, with: OpenDocument(url: document.url, text: diskText))
+            let disk = try fileService.readDocument(document.url)
+            if disk.text != document.text || disk.encoding != document.encoding {
+                openTabs = openTabs.reloading(
+                    document.id,
+                    with: OpenDocument(url: document.url, text: disk.text, encoding: disk.encoding)
+                )
             }
         } catch {
             present(error)

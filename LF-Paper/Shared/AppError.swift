@@ -12,6 +12,10 @@ nonisolated enum AppError: Error, Equatable, Sendable {
     case readFailed(URL)
     case writeFailed(URL)
     case alreadyExists(URL)
+    /// The file holds binary data (an image, an archive), which the editor can't show.
+    case notTextFile(URL)
+    /// The edited text has characters the file's own encoding (such as Windows-1252) can't hold.
+    case unrepresentableText(URL)
     case invalidName(String)
     /// Compare with Last Commit, for a folder outside any Git repository.
     case notInRepository
@@ -59,6 +63,10 @@ nonisolated extension AppError: LocalizedError {
             "“\(url.lastPathComponent)” could not be saved."
         case .alreadyExists(let url):
             "An item named “\(url.lastPathComponent)” already exists."
+        case .notTextFile(let url):
+            "“\(url.lastPathComponent)” isn’t a text file, so it can’t be edited."
+        case .unrepresentableText(let url):
+            "“\(url.lastPathComponent)” can’t be saved: its text has characters its encoding can’t hold."
         case .invalidName(let name):
             "“\(name)” is not a valid file name."
         case .notInRepository:
@@ -84,6 +92,10 @@ nonisolated extension AppError: LocalizedError {
             "Check that the disk has free space and the file isn’t locked."
         case .alreadyExists:
             "Choose a different name."
+        case .notTextFile:
+            "Open it in another app, or reveal it in Finder."
+        case .unrepresentableText:
+            "Remove the unusual characters, or save a copy as UTF-8 in another app."
         case .invalidName:
             "Names can’t be empty or contain “/” or “:”."
         case .notInRepository:

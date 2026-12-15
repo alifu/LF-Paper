@@ -15,6 +15,10 @@ struct TabSessionRestoreTests {
         OpenDocument(url: root.appending(path: path, directoryHint: .notDirectory), text: text)
     }
 
+    private func decoded(_ text: String, encoding: TextEncoding = .utf8) -> DecodedText {
+        DecodedText(text: text, encoding: encoding)
+    }
+
     // MARK: Make
 
     @Test func makeKeepsTabOrderActiveTabAndSelections() {
@@ -51,7 +55,7 @@ struct TabSessionRestoreTests {
     @Test func restoreReopensFilesInOrderWithTheActiveTab() throws {
         let session = TabSession(files: ["a.md", "docs/c.md"], activeFile: "a.md", selections: [:])
 
-        let (tabs, _) = session.restore(in: root) { "text of \($0.lastPathComponent)" }
+        let (tabs, _) = session.restore(in: root) { decoded("text of \($0.lastPathComponent)") }
 
         #expect(tabs.documents.map(\.url.lastPathComponent) == ["a.md", "c.md"])
         #expect(tabs.documents.map(\.text) == ["text of a.md", "text of c.md"])
@@ -62,7 +66,7 @@ struct TabSessionRestoreTests {
     @Test func restoreSkipsFilesThatAreGone() {
         let session = TabSession(files: ["a.md", "gone.md", "b.md"], activeFile: "gone.md", selections: ["gone.md": NSRange(location: 1, length: 0)])
 
-        let (tabs, pending) = session.restore(in: root) { $0.lastPathComponent == "gone.md" ? nil : "" }
+        let (tabs, pending) = session.restore(in: root) { $0.lastPathComponent == "gone.md" ? nil : decoded("") }
 
         #expect(tabs.documents.map(\.url.lastPathComponent) == ["a.md", "b.md"])
         #expect(tabs.active?.url.lastPathComponent == "b.md") // the last one opened
@@ -73,7 +77,7 @@ struct TabSessionRestoreTests {
         let range = NSRange(location: 4, length: 2)
         let session = TabSession(files: ["a.md", "b.md"], activeFile: nil, selections: ["b.md": range])
 
-        let (tabs, pending) = session.restore(in: root) { _ in "" }
+        let (tabs, pending) = session.restore(in: root) { _ in decoded("") }
 
         let b = try #require(tabs.documents.last)
         #expect(pending == [b.id: range])
@@ -85,12 +89,21 @@ struct TabSessionRestoreTests {
         let tabs = DocumentTabs.empty.opening(a).opening(c)
         let session = TabSession.make(from: tabs, root: root, selections: [a.id: NSRange(location: 1, length: 0)])
 
-        let (restored, pending) = session.restore(in: root) { url in [a.url, c.url].contains(url) ? (url == a.url ? "A" : "C") : nil }
+        let (restored, pending) = session.restore(in: root) { url in [a.url, c.url].contains(url) ? decoded(url == a.url ? "A" : "C") : nil }
 
         #expect(restored.documents.map(\.url) == [a.url, c.url])
         #expect(restored.active?.url == c.url)
         #expect(Array(pending.values) == [NSRange(location: 1, length: 0)])
         #expect(TabSession.make(from: restored, root: root, selections: pending) == session)
+    }
+
+    @Test func restoreKeepsEachFilesEncoding() {
+        let latin1 = TextEncoding(kind: .windows1252, hasBOM: false)
+        let session = TabSession(files: ["old.txt"], activeFile: nil, selections: [:])
+
+        let (tabs, _) = session.restore(in: root) { _ in decoded("café", encoding: latin1) }
+
+        #expect(tabs.documents.first?.encoding == latin1)
     }
 }
 

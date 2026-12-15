@@ -346,7 +346,7 @@ final class WorkspaceModel {
     private func save(_ id: UUID) -> Bool {
         guard let document = openTabs.document(withID: id), openTabs.hasUnsavedChanges(id) else { return true }
         do throws(AppError) {
-            try fileService.write(document.text, to: document.url)
+            try fileService.write(document.text, encoding: document.encoding, to: document.url)
             openTabs = openTabs.replacing(document.markingSaved()).marking(id, missingOnDisk: false)
             if document.isNew { reloadAll() } // show the new file in the sidebar
             return true
@@ -456,7 +456,8 @@ final class WorkspaceModel {
 
     private func openFile(at url: URL) {
         do throws(AppError) {
-            openTabs = openTabs.opening(OpenDocument(url: url, text: try fileService.read(url)))
+            let decoded = try fileService.readDocument(url)
+            openTabs = openTabs.opening(OpenDocument(url: url, text: decoded.text, encoding: decoded.encoding))
         } catch {
             present(error)
         }

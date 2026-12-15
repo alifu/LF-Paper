@@ -28,15 +28,13 @@ nonisolated struct LocalFileService: FileService {
         return urls.compactMap(Self.item(for:)).sorted(by: Self.isOrderedBefore)
     }
 
-    /// Folders become `.folder` (packages like `.app` are skipped); files need a supported extension.
+    /// Folders become `.folder` (packages like `.app` are skipped); every file is listed.
     private static func item(for url: URL) -> FileItem? {
         let values = try? url.resourceValues(forKeys: Set(listingKeys))
         if values?.isDirectory == true {
             return values?.isPackage == true ? nil : FileItem(url: url, kind: .folder)
         }
-        let kind = FileKind(fileExtension: url.pathExtension)
-        // Until every file is listed, only types with special support show up.
-        return kind.isRecognized ? FileItem(url: url, kind: kind) : nil
+        return FileItem(url: url, kind: FileKind(fileExtension: url.pathExtension))
     }
 
     private static func isOrderedBefore(_ lhs: FileItem, _ rhs: FileItem) -> Bool {
@@ -49,16 +47,29 @@ nonisolated struct LocalFileService: FileService {
     // MARK: Reading and writing
 
     func read(_ file: URL) throws(AppError) -> String {
+        try readDocument(file).text
+    }
+
+    func readDocument(_ file: URL) throws(AppError) -> DecodedText {
+        guard try FileProbe.probe(file).content == .text else { throw .notTextFile(file) }
+        let data: Data
         do {
-            return try String(contentsOf: file, encoding: .utf8)
+            data = try Data(contentsOf: file, options: .mappedIfSafe)
         } catch {
             throw AppError.from(error, url: file, fallback: AppError.readFailed)
         }
+        guard let decoded = TextEncodingDetector.decode(data) else { throw .readFailed(file) }
+        return decoded
     }
 
     func write(_ text: String, to file: URL) throws(AppError) {
+        try write(text, encoding: .utf8, to: file)
+    }
+
+    func write(_ text: String, encoding: TextEncoding, to file: URL) throws(AppError) {
+        guard let data = encoding.data(for: text) else { throw .unrepresentableText(file) }
         do {
-            try Data(text.utf8).write(to: file, options: .atomic)
+            try data.write(to: file, options: .atomic)
         } catch {
             throw AppError.from(error, url: file, fallback: AppError.writeFailed)
         }
