@@ -11,6 +11,7 @@ struct LargeTextView: View {
     static let windowID = "large-text"
 
     @State private var session: LargeTextSession
+    @State private var window: NSWindow?
 
     init(url: URL) {
         _session = State(initialValue: LargeTextSession(url: url))
@@ -29,6 +30,12 @@ struct LargeTextView: View {
             if session.document == nil, case .indexing = session.state {
                 session.open()
             }
+        }
+        .background(WindowReader { window = $0 })
+        // Closing the window stops indexing and searching, which would otherwise run on to the end of a huge file.
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { notification in
+            guard let window, (notification.object as? NSWindow) === window else { return }
+            session.cancel()
         }
     }
 
