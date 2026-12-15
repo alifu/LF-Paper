@@ -5,7 +5,7 @@
 
 import Foundation
 
-/// The kinds of items the workspace shows. Other files are hidden from the tree.
+/// The kinds of items the workspace shows. A file with no special support is plain `.text`.
 nonisolated enum FileKind: Sendable, Equatable {
     case folder
     case markdown
@@ -15,15 +15,27 @@ nonisolated enum FileKind: Sendable, Equatable {
     case csv
     /// Shown and edited as text with simple highlighting, such as a generated model.
     case swift
+    /// Any other file: edited as plain text, with no highlighting or conversions.
+    case text
+    /// A file that can't be edited as text (an image, an archive); it is never read into the editor.
+    case binary
 
     private static let markdownExtensions: Set<String> = ["md", "markdown", "mdown", "mkd"]
     private static let jsonExtensions: Set<String> = ["json"]
     private static let yamlExtensions: Set<String> = ["yaml", "yml"]
     private static let csvExtensions: Set<String> = ["csv"]
     private static let swiftExtensions: Set<String> = ["swift"]
+    /// Extensions known to hold binary data. Content decides the rest when a file is opened.
+    private static let binaryExtensions: Set<String> = [
+        "png", "jpg", "jpeg", "gif", "heic", "tiff", "tif", "bmp", "ico", "webp", "icns", "psd",
+        "pdf", "zip", "gz", "tgz", "bz2", "xz", "7z", "rar", "tar", "dmg", "pkg", "iso",
+        "mp3", "m4a", "wav", "aac", "flac", "mp4", "mov", "m4v", "avi", "mkv", "webm",
+        "ttf", "otf", "woff", "woff2", "sqlite", "sqlite3", "db",
+        "o", "a", "dylib", "so", "exe", "dll", "bin", "class", "jar", "car", "nib"
+    ]
 
-    /// The kind for a file with this extension, or `nil` if the workspace doesn't support it.
-    init?(fileExtension: String) {
+    /// The kind for a file with this extension. Unknown extensions (and none at all) are `.text`.
+    init(fileExtension: String) {
         let lowercased = fileExtension.lowercased()
         if Self.markdownExtensions.contains(lowercased) {
             self = .markdown
@@ -35,8 +47,19 @@ nonisolated enum FileKind: Sendable, Equatable {
             self = .csv
         } else if Self.swiftExtensions.contains(lowercased) {
             self = .swift
+        } else if Self.binaryExtensions.contains(lowercased) {
+            self = .binary
         } else {
-            return nil
+            self = .text
+        }
+    }
+
+    /// Whether the workspace has special support for this kind (a highlighter, preview or
+    /// conversion), as opposed to plain text, binary data or a folder.
+    var isRecognized: Bool {
+        switch self {
+        case .markdown, .json, .yaml, .csv, .swift: true
+        case .folder, .text, .binary: false
         }
     }
 
@@ -49,6 +72,8 @@ nonisolated enum FileKind: Sendable, Equatable {
         case .yaml: "YAML file"
         case .csv: "CSV file"
         case .swift: "Swift file"
+        case .text: "text file"
+        case .binary: "binary file"
         }
     }
 
@@ -60,6 +85,8 @@ nonisolated enum FileKind: Sendable, Equatable {
         case .yaml: "list.bullet.indent"
         case .csv: "tablecells"
         case .swift: "swift"
+        case .text: "doc.text"
+        case .binary: "doc"
         }
     }
 }

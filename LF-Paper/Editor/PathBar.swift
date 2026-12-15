@@ -103,7 +103,7 @@ private struct SegmentButton: View {
     }
 
     private var fileIcon: String {
-        FileKind(fileExtension: segment.url.pathExtension)?.systemImage ?? "doc"
+        FileKind(fileExtension: segment.url.pathExtension).systemImage
     }
 
     @ViewBuilder

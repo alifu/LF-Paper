@@ -32,7 +32,7 @@ struct PreviewPane: View {
                 }
             case .json:
                 JSONTreePane(model: model)
-            case .yaml, .csv, .swift, .folder, nil:
+            case .yaml, .csv, .swift, .text, .binary, .folder:
                 ContentUnavailableView(
                     "No Preview",
                     systemImage: "eye.slash",

@@ -34,7 +34,9 @@ nonisolated struct LocalFileService: FileService {
         if values?.isDirectory == true {
             return values?.isPackage == true ? nil : FileItem(url: url, kind: .folder)
         }
-        return FileKind(fileExtension: url.pathExtension).map { FileItem(url: url, kind: $0) }
+        let kind = FileKind(fileExtension: url.pathExtension)
+        // Until every file is listed, only types with special support show up.
+        return kind.isRecognized ? FileItem(url: url, kind: kind) : nil
     }
 
     private static func isOrderedBefore(_ lhs: FileItem, _ rhs: FileItem) -> Bool {

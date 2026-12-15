@@ -49,7 +49,7 @@ struct DocumentTabBar: View {
                     ForEach(model.tabs) { document in
                         DocumentTab(
                             name: document.url.lastPathComponent,
-                            systemImage: FileKind(fileExtension: document.url.pathExtension)?.systemImage ?? "doc",
+                            systemImage: FileKind(fileExtension: document.url.pathExtension).systemImage,
                             isActive: document.id == model.document?.id,
                             hasUnsavedChanges: model.hasUnsavedChanges(inTab: document.id),
                             onSelect: { model.activateTab(document.id) },

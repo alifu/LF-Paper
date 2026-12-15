@@ -23,7 +23,8 @@ nonisolated struct IndexedFile: Hashable, Sendable, Identifiable {
 
     /// `nil` when the path isn't a supported file type.
     init?(root: URL, relativePath: String) {
-        guard let kind = FileKind(fileExtension: (relativePath as NSString).pathExtension) else { return nil }
+        let kind = FileKind(fileExtension: (relativePath as NSString).pathExtension)
+        guard kind.isRecognized else { return nil }
         self.url = root.appending(path: relativePath, directoryHint: .notDirectory)
         self.relativePath = relativePath
         self.kind = kind

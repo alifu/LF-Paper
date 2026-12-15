@@ -66,7 +66,7 @@ enum SyntaxHighlighters {
         case .markdown: MarkdownHighlighter()
         case .json: JSONHighlighter()
         case .swift: SwiftHighlighter()
-        case .yaml, .csv, .folder, nil: nil
+        case .yaml, .csv, .text, .binary, .folder, nil: nil
         }
     }
 }

@@ -8,7 +8,7 @@ import Foundation
 /// JSON › Convert: the result opens in a new, unsaved tab next to the file.
 extension WorkspaceModel {
     private var activeKind: FileKind? {
-        document.flatMap { FileKind(fileExtension: $0.url.pathExtension) }
+        document.map { FileKind(fileExtension: $0.url.pathExtension) }
     }
 
     var canConvertFromJSON: Bool { activeKind == .json }
