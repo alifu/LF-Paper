@@ -108,7 +108,7 @@ final class LargeTextSession {
         }
     }
 
-    /// Drops the mapped file if it changed on disk: reading a mapped file that was cut short crashes the app.
+    /// Drops the mapped file if it changed on disk, so the viewer doesn’t keep showing stale text.
     func checkForChanges() {
         guard let document, document.file.hasChangedOnDisk else { return }
         searchTask?.cancel()

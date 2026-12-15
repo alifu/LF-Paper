@@ -38,8 +38,9 @@ nonisolated struct MappedFile: Sendable {
         signature = nil
     }
 
-    /// Whether the file on disk is no longer the one that was mapped. Reading a mapped file that was
-    /// cut short in place crashes the app, so callers stop using the mapping when this turns true.
+    /// Whether the file on disk is no longer the one that was mapped. Callers stop using the mapping when
+    /// this turns true, so the viewer never shows stale text. (POSIX says touching a mapped page past the
+    /// end of a file cut short raises SIGBUS; on macOS 26 with APFS that was not reproduced, see below.)
     var hasChangedOnDisk: Bool {
         guard let signature else { return false }
         return Self.signature(of: url) != signature
