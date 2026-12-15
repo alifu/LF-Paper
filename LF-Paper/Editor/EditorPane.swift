@@ -25,7 +25,9 @@ struct EditorPane: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        if let content {
+        if let file = model.unopenableFile {
+            UnopenableFileView(url: file)
+        } else if let content {
             VStack(spacing: 0) {
                 if model.isScratchpadActive {
                     ScratchpadBar(model: model)
@@ -72,8 +74,8 @@ struct EditorPane: View {
             Content(
                 text: document.text,
                 id: document.id,
-                // Highlighting a very long line on every keystroke is too slow.
-                fileKind: model.editsAsPlainText ? nil : FileKind(fileExtension: document.url.pathExtension)
+                // Highlighting a very long line, or a file of several megabytes, on every keystroke is too slow.
+                fileKind: model.showsWithoutHighlighting ? nil : FileKind(fileExtension: document.url.pathExtension)
             ) { model.updateDocumentText($0) }
         }
     }
@@ -161,5 +163,21 @@ private struct NewFileBanner: View {
         .background(.green.opacity(0.12))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("new-file-banner")
+    }
+}
+
+/// Shown instead of the editor for a file that holds data, not text.
+private struct UnopenableFileView: View {
+    let url: URL
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("Can’t Edit “\(url.lastPathComponent)”", systemImage: "doc.questionmark")
+        } description: {
+            Text("It isn’t a text file. Open it in another app, or reveal it in Finder.")
+        } actions: {
+            Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        }
+        .accessibilityIdentifier("unopenable-file")
     }
 }

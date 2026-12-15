@@ -97,6 +97,7 @@ struct WorkspaceModelEncodingTests {
         try workspace.open("logo.png")
 
         #expect(workspace.model.tabs.isEmpty)
-        #expect(workspace.model.presentedError == .notTextFile(workspace.url("logo.png")))
+        #expect(workspace.model.presentedError == nil, "a placeholder says so; no alert")
+        #expect(workspace.model.unopenableFile == workspace.url("logo.png"))
     }
 }

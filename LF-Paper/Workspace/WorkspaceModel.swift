@@ -69,6 +69,10 @@ final class WorkspaceModel {
     var isQuickOpenPresented = false
     /// A JSON file too large for the editor, for the view to open in the large-file viewer.
     var largeJSONRequest: URL?
+    /// Any other text file too large for the editor, for the view to open in the large-text viewer.
+    var largeTextRequest: URL?
+    /// The file chosen in the sidebar that holds data, not text: the editor shows a placeholder for it.
+    private(set) var unopenableFile: URL?
     var sidebarMode: SidebarMode = .files
     /// Changes whenever Search in Folder should take keyboard focus.
     private(set) var searchFocusRequest: UUID?
@@ -441,14 +445,22 @@ final class WorkspaceModel {
 
     /// Opening a file shows its tab, adding one if it isn't open yet.
     private func selectionDidChange() {
+        unopenableFile = nil
         guard let selection,
               let item = item(at: selection),
               !item.isFolder
         else { return }
-        guard !opensInLargeFileViewer(item.url) else {
-            largeJSONRequest = item.url
+        if let viewer = largeFileViewer(for: item.url) {
+            switch viewer {
+            case .json: largeJSONRequest = item.url
+            case .text: largeTextRequest = item.url
+            }
             // Point the sidebar back at the open tab, so choosing this file again opens the viewer again.
             syncSelectionWithActiveTab()
+            return
+        }
+        if let probe = try? FileProbe.probe(item.url), probe.content == .binary {
+            unopenableFile = item.url
             return
         }
         setScratchpadActive(false)

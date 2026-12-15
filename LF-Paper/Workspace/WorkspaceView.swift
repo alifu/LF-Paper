@@ -103,6 +103,11 @@ struct WorkspaceView: View {
             openWindow(id: LargeJSONView.windowID, value: url)
             model.didOpenLargeJSONViewer()
         }
+        .onChange(of: model.largeTextRequest) { _, url in
+            guard let url else { return }
+            openWindow(id: LargeTextView.windowID, value: url)
+            model.didOpenLargeTextViewer()
+        }
         .sheet(isPresented: isReviewingReplacements) {
             ReplacePreviewSheet(model: model)
         }

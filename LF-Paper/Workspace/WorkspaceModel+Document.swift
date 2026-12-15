@@ -23,6 +23,17 @@ extension WorkspaceModel {
         return hasLongLine
     }
 
+    /// The active file is over the size where highlighting makes typing slow (2 MB).
+    /// `utf8.count` is O(1) for Swift strings, so asking costs nothing per keystroke.
+    var isHeavyDocument: Bool {
+        (document?.text.utf8.count ?? 0) > FileProbe.heavyThreshold
+    }
+
+    /// The editor shows the active file as plain text: it is heavy, or has a very long line.
+    var showsWithoutHighlighting: Bool {
+        isHeavyDocument || editsAsPlainText
+    }
+
     /// Offer to format a JSON file with a very long line, unless that was turned down.
     var offersFormatting: Bool {
         guard let document, isJSONDocument, !declinedFormatOffers.contains(document.id) else { return false }

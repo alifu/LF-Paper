@@ -56,10 +56,13 @@ struct WorkspaceModelLargeJSONTests {
         #expect(workspace.model.document?.url.lastPathComponent == "small.json")
     }
 
-    @Test func otherFileKindsNeverUseTheViewer() throws {
-        let workspace = try TestWorkspace(files: ["big.md": String(repeating: "x", count: 11 << 20)])
+    @Test func largeJSONNeverUsesTheTextViewer() throws {
+        let workspace = try TestWorkspace(files: ["big.json": "[" + String(repeating: "1,", count: 6_000_000) + "1]"])
         workspace.defaults?.set(10, forKey: AppSettings.Key.largeFileThresholdMB)
 
-        #expect(!workspace.model.opensInLargeFileViewer(workspace.url("big.md")))
+        try workspace.open("big.json")
+
+        #expect(workspace.model.largeTextRequest == nil)
+        #expect(workspace.model.largeJSONRequest != nil)
     }
 }
