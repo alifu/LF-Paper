@@ -14,6 +14,7 @@ final class CodeTextViewCoordinatorTests {
 
     private let scrollView: NSScrollView
     private let textView: NSTextView
+    private let ruler: LineNumberRulerView
     private var reportedTexts: [String] = []
     private lazy var coordinator = CodeTextView.Coordinator { [unowned self] in reportedTexts.append($0) }
 
@@ -21,6 +22,7 @@ final class CodeTextViewCoordinatorTests {
         let views = CodeTextView.makeEditorViews()
         scrollView = views.scrollView
         textView = views.textView
+        ruler = views.ruler
         scrollView.frame = NSRect(origin: .zero, size: Self.editorSize) // what SwiftUI does when it lays out the pane
         coordinator.attach(textView: views.textView, ruler: views.ruler)
     }
@@ -54,6 +56,35 @@ final class CodeTextViewCoordinatorTests {
     private func type(_ text: String) {
         let end = NSRange(location: (textView.string as NSString).length, length: 0)
         textView.insertText(text, replacementRange: end)
+    }
+
+    @Test func theGutterCountsLinesCorrectlyThroughTypingPastingAndDeleting() {
+        coordinator.update(text: "one\ntwo\nthree", documentID: UUID(), fileKind: nil)
+        let edits: [(NSRange, String)] = [
+            (NSRange(location: 3, length: 0), "x"), // typing
+            (NSRange(location: 4, length: 0), "\n"), // Return
+            (NSRange(location: 0, length: 0), "a\nb\nc\n"), // pasting lines
+            (NSRange(location: 2, length: 3), ""), // deleting across a line break
+            (NSRange(location: 1_000, length: 0), "end"), // beyond the end: appended
+        ]
+
+        for (range, text) in edits {
+            let end = (textView.string as NSString).length
+            textView.insertText(text, replacementRange: NSRange(location: min(range.location, end), length: min(range.length, end - min(range.location, end))))
+            let fresh = LineIndex(text: textView.string as NSString)
+
+            #expect(ruler.lineIndex.lineStarts == fresh.lineStarts)
+        }
+    }
+
+    @Test func scrollSyncStillFindsTheRightLineAfterEdits() {
+        coordinator.update(text: (1...200).map { "line \($0)" }.joined(separator: "\n"), documentID: UUID(), fileKind: nil)
+        #expect(coordinator.topVisibleLine() == 1) // builds the editor's own line count
+
+        textView.insertText("a\nb\nc\n", replacementRange: NSRange(location: 0, length: 0))
+
+        #expect(coordinator.topVisibleLine() == 1)
+        #expect(LineIndex(text: textView.string as NSString).lineCount == 203)
     }
 
     @Test func loadingADocumentShowsItsTextWithoutReportingAnEdit() {

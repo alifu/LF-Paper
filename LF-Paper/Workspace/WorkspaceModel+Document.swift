@@ -11,13 +11,21 @@ extension WorkspaceModel {
         document.map { FileKind(fileExtension: $0.url.pathExtension) == .json } ?? false
     }
 
+    /// How far a heavy file's length must move before it is searched for long lines again.
+    static let longLineRecheckDistance = 50_000
+
     /// The active file has a line so long (usually minified JSON) that it's edited without highlighting.
     var editsAsPlainText: Bool {
         guard let document else { return false }
-        let length = (document.text as NSString).length
-        if let check = longLineChecks[document.id], check.length == length {
-            return check.hasLongLine
+        let length = document.text.utf16.count
+        if let check = longLineChecks[document.id] {
+            if check.length == length { return check.hasLongLine }
+            // Searching a heavy file for long lines takes O(N), and typing changes its length every time.
+            // A small change can't create or remove a long line by itself in any way that matters for
+            // speed, so the earlier answer stands until the length has moved a long way.
+            if isHeavyDocument, abs(check.length - length) < Self.longLineRecheckDistance { return check.hasLongLine }
         }
+        longLineScanCount += 1
         let hasLongLine = LongLines.containsLongLine(document.text)
         longLineChecks[document.id] = (length, hasLongLine)
         return hasLongLine

@@ -50,6 +50,8 @@ final class WorkspaceModel {
     }
     /// The latest editor selection of each open tab, for the tab session.
     @ObservationIgnored var selectionMemory: TabSelectionMemory = .empty
+    /// How many times a file was searched for long lines: for tests, to show typing doesn't repeat it.
+    @ObservationIgnored var longLineScanCount = 0
     /// Whether each document has a very long line, remembered with the text length it was checked at.
     @ObservationIgnored var longLineChecks: [UUID: (length: Int, hasLongLine: Bool)] = [:]
     /// Documents whose "Format this file?" offer was turned down.

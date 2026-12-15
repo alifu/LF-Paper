@@ -255,7 +255,7 @@ extension CodeTextView {
             let string = textView.string as NSString
             let lines = lineIndex(of: string)
             let clamped = min(max(line, 1), Double(lines.lineCount))
-            let start = lines.lineStarts[Int(clamped) - 1]
+            let start = lines.start(ofLine: Int(clamped) - 1)
             let paragraph = string.paragraphRange(for: NSRange(location: min(start, string.length), length: 0))
             let rect = layoutManager.boundingRect(
                 forGlyphRange: layoutManager.glyphRange(forCharacterRange: paragraph, actualCharacterRange: nil),
@@ -278,8 +278,18 @@ extension CodeTextView {
             onScrollLine(documentID, line)
         }
 
+        /// Keeps the cached line index current after an edit instead of throwing it away, so scrolling
+        /// right after typing doesn't search the whole text again.
+        fileprivate func patchCachedLineIndex(oldLength: Int, newRange: NSRange, in text: NSString) {
+            guard var cached = cachedLineIndex else { return }
+            cachedLineIndex = nil // so the patch below is the only reference and nothing is copied
+            guard cached.length - oldLength + newRange.length == text.length else { return }
+            cached.apply(oldLength: oldLength, newRange: newRange, in: text)
+            cachedLineIndex = cached
+        }
+
         private func lineIndex(of string: NSString) -> LineIndex {
-            if let cachedLineIndex { return cachedLineIndex }
+            if let cachedLineIndex, cachedLineIndex.length == string.length { return cachedLineIndex }
             let index = LineIndex(text: string)
             cachedLineIndex = index
             return index
@@ -382,7 +392,6 @@ extension CodeTextView {
         }
 
         func textDidChange(_ notification: Notification) {
-            cachedLineIndex = nil
             guard !isReplacingText, let textView else { return }
             onTextChange(textView.string)
         }
@@ -416,7 +425,8 @@ extension CodeTextView.Coordinator: @preconcurrency NSTextStorageDelegate {
         changeInLength delta: Int
     ) {
         guard editedMask.contains(.editedCharacters) else { return }
-        ruler?.textDidChange()
+        ruler?.textDidChange(editedRange: editedRange, changeInLength: delta)
+        patchCachedLineIndex(oldLength: editedRange.length - delta, newRange: editedRange, in: textStorage.mutableString)
         applyStyle(to: editedRange, in: textStorage)
     }
 }

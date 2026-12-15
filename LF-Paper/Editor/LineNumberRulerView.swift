@@ -18,7 +18,7 @@ final class LineNumberRulerView: NSRulerView {
     private(set) var gutterBackground: NSColor = EditorPalette.system.background
     private var labelAttributes = LineNumberRulerView.labelAttributes(fontSize: 11, color: EditorPalette.system.gutterText)
     private weak var textView: NSTextView?
-    private var lineIndex = LineIndex(text: "")
+    private(set) var lineIndex = LineIndex(text: "")
 
     /// Call after the text view is the scroll view's document view.
     init(textView: NSTextView) {
@@ -62,10 +62,16 @@ final class LineNumberRulerView: NSRulerView {
         ]
     }
 
-    /// Re-counts lines. The editor calls this whenever the characters change.
-    func textDidChange() {
+    /// Re-counts lines. The editor calls this whenever the characters change, with the edit's range in the
+    /// new text and how much longer the text got. Only the edit is searched for line breaks, so typing in
+    /// a file of many megabytes stays quick; the whole text is searched only if the count was missed.
+    func textDidChange(editedRange: NSRange, changeInLength delta: Int) {
         guard let text = textView?.textStorage?.mutableString else { return }
-        lineIndex = LineIndex(text: text)
+        if lineIndex.length + delta == text.length {
+            lineIndex.apply(oldLength: editedRange.length - delta, newRange: editedRange, in: text)
+        } else {
+            lineIndex = LineIndex(text: text)
+        }
         updateThickness()
         needsDisplay = true
     }
@@ -85,7 +91,7 @@ final class LineNumberRulerView: NSRulerView {
 
         var line = lineIndex.lineNumber(at: visibleCharacters.location)
         while line <= lineIndex.lineCount {
-            let lineStart = lineIndex.lineStarts[line - 1]
+            let lineStart = lineIndex.start(ofLine: line - 1)
             guard lineStart <= NSMaxRange(visibleCharacters) else { break }
             let fragment = lineStart < textLength
                 ? layoutManager.lineFragmentRect(
