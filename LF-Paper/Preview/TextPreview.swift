@@ -15,8 +15,7 @@ struct TextPreview<Output: Sendable, Content: View>: View {
         case tooLarge
     }
 
-    /// Past this the preview says so instead of reading the text (the editor stops highlighting here too).
-    static var sizeLimit: Int { FileProbe.heavyThreshold }
+    static var sizeLimit: Int { TooLargeToPreviewView.sizeLimit }
     private static var typingPause: Duration { .milliseconds(250) }
 
     let text: String
@@ -42,11 +41,7 @@ struct TextPreview<Output: Sendable, Content: View>: View {
         case .failed(let message):
             ContentUnavailableView("Can’t Preview", systemImage: "exclamationmark.triangle", description: Text(message))
         case .tooLarge:
-            ContentUnavailableView(
-                "Too Large to Preview",
-                systemImage: "doc.text.magnifyingglass",
-                description: Text("Previews are shown for files up to \(Self.sizeLimit / 1_048_576) MB.")
-            )
+            TooLargeToPreviewView()
         }
     }
 
@@ -77,5 +72,19 @@ struct TextPreview<Output: Sendable, Content: View>: View {
         } catch {
             return .failure(error)
         }
+    }
+}
+
+/// Shown instead of a preview of text over the size limit.
+struct TooLargeToPreviewView: View {
+    /// Past this a preview says so instead of reading the text (the editor stops highlighting here too).
+    static var sizeLimit: Int { FileProbe.heavyThreshold }
+
+    var body: some View {
+        ContentUnavailableView(
+            "Too Large to Preview",
+            systemImage: "doc.text.magnifyingglass",
+            description: Text("Previews are shown for files up to \(Self.sizeLimit / 1_048_576) MB.")
+        )
     }
 }

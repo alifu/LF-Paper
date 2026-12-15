@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// The preview column: rendered Markdown, the tree for JSON and YAML, a table for CSV, and images and PDFs.
+/// The preview column: rendered Markdown, the tree for JSON and YAML, a table for CSV, HTML, images and PDFs.
 struct PreviewPane: View {
     let model: WorkspaceModel
     @State private var find = PreviewFindSession()
@@ -19,7 +19,7 @@ struct PreviewPane: View {
             switch PreviewKind(url: file) {
             case .image: ImagePreviewPane(url: file)
             case .pdf: PDFPreviewPane(url: file)
-            case .markdown, .json, .yaml, .csv, nil: noPreview(for: file.lastPathComponent)
+            case .markdown, .json, .yaml, .csv, .html, nil: noPreview(for: file.lastPathComponent)
             }
         } else if let document = model.document {
             switch PreviewKind(url: document.url) {
@@ -47,6 +47,12 @@ struct PreviewPane: View {
                 TextPreview(text: document.text, parse: { (text: String) throws(ConversionError) in try CSVTable.parse(text) }) { table, _ in
                     TablePreviewView(table: table)
                 }
+            case .html:
+                if document.text.utf16.count > TooLargeToPreviewView.sizeLimit {
+                    TooLargeToPreviewView()
+                } else {
+                    HTMLPreviewView(html: document.text, documentURL: document.url, workspaceRoot: model.rootURL)
+                }
             case .image, .pdf, nil:
                 noPreview(for: document.url.lastPathComponent)
             }
@@ -63,7 +69,7 @@ struct PreviewPane: View {
         ContentUnavailableView(
             "No Preview",
             systemImage: "eye.slash",
-            description: Text("There’s no preview for “\(name)”. Markdown, JSON, YAML and CSV files, images and PDFs have one.")
+            description: Text("There’s no preview for “\(name)”. Markdown, HTML, JSON, YAML and CSV files, images and PDFs have one.")
         )
     }
 }

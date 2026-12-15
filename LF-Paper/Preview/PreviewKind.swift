@@ -13,7 +13,9 @@ nonisolated enum PreviewKind: Equatable, Sendable {
     case csv
     case image
     case pdf
+    case html
 
+    private static let htmlExtensions: Set<String> = ["html", "htm", "xhtml"]
     /// What ImageIO reads. SVG is left out: it is text, so it opens in the editor.
     private static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "gif", "heic", "heif", "tiff", "tif", "bmp", "ico", "icns", "webp"]
 
@@ -24,6 +26,8 @@ nonisolated enum PreviewKind: Equatable, Sendable {
             self = .image
         } else if fileExtension == "pdf" {
             self = .pdf
+        } else if Self.htmlExtensions.contains(fileExtension) {
+            self = .html
         } else {
             switch FileKind(fileExtension: fileExtension) {
             case .markdown: self = .markdown
