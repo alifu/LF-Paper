@@ -6,7 +6,7 @@
 import SwiftUI
 
 /// The pinned Scratch and JSON tabs, then a row of tabs for the open files: click to switch, × (or ⌘W) to close.
-/// A dot marks unsaved changes.
+/// A dot marks unsaved changes. Right-click a tab for Close, Close All, and Close Tabs to the Left/Right.
 struct DocumentTabBar: View {
     let model: WorkspaceModel
 
@@ -55,6 +55,8 @@ struct DocumentTabBar: View {
                             onSelect: { model.activateTab(document.id) },
                             onClose: { model.closeTab(document.id) }
                         )
+                        .contextMenu { TabCloseCommands(model: model, tabID: document.id) }
+                        .accessibilityActions { TabCloseCommands(model: model, tabID: document.id) }
                         .id(document.id)
                         Divider()
                     }
@@ -110,11 +112,6 @@ private struct DocumentTab: View {
         .accessibilityLabel(hasUnsavedChanges ? "\(name), edited" : name)
         .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction(.default, onSelect)
-        .accessibilityActions {
-            if let onClose {
-                Button("Close", action: onClose)
-            }
-        }
         .accessibilityIdentifier("tab-\(name)")
         .help(tooltip ?? name)
     }
