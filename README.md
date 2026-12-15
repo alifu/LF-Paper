@@ -2,7 +2,8 @@
 
 A native macOS workbench for Markdown and JSON: open a folder, edit files in tabs with syntax
 highlighting, preview Markdown live, and work with JSON with a validating editor, a tree view,
-schema checking, comparison and conversion tools.
+schema checking, comparison and conversion tools. Any text file opens, edits and saves (in its own
+encoding), and files too big to edit, up to several gigabytes, open read-only in a viewer with search.
 
 Requires macOS 15 (Sequoia) or later to run. Building it needs Xcode 26.5.
 

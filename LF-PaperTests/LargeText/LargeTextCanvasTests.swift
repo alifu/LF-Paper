@@ -118,6 +118,15 @@ struct LargeTextCanvasTests {
         #expect(canvas.lines.isEmpty)
     }
 
+    @Test func theVisibleTextIsGivenToVoiceOver() throws {
+        let canvas = canvas(try numberedDocument(lines: 1_000))
+
+        #expect((canvas.accessibilityValue() as? String)?.hasPrefix("line 0\nline 1\nline 2") == true)
+
+        canvas.scroll(byLines: 500)
+        #expect((canvas.accessibilityValue() as? String)?.hasPrefix("line 500\nline 501") == true)
+    }
+
     @Test func changesAreReportedSoTheScrollersCanFollow() throws {
         let canvas = canvas(try numberedDocument(lines: 1_000))
         var reports = 0

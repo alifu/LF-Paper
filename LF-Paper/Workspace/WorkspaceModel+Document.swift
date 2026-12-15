@@ -23,10 +23,11 @@ extension WorkspaceModel {
         return hasLongLine
     }
 
-    /// The active file is over the size where highlighting makes typing slow (2 MB).
-    /// `utf8.count` is O(1) for Swift strings, so asking costs nothing per keystroke.
+    /// The active file is over the size where highlighting makes typing slow (about 2 MB, counted in
+    /// UTF-16 units). `utf16.count` is cheap for the text the editor hands back (bridged from an
+    /// `NSString`) as well as for native strings; `utf8.count` would scan the whole text for the former.
     var isHeavyDocument: Bool {
-        (document?.text.utf8.count ?? 0) > FileProbe.heavyThreshold
+        (document?.text.utf16.count ?? 0) > FileProbe.heavyThreshold
     }
 
     /// The editor shows the active file as plain text: it is heavy, or has a very long line.

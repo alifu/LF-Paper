@@ -92,6 +92,7 @@ final class LargeTextCanvas: NSView {
     private func reload() {
         lines = document?.displayLines(from: scroll.topLine, count: scroll.visibleLines) ?? []
         attributedLines = lines.map(attributedText(for:))
+        setAccessibilityValue(lines.map(\.text).joined(separator: "\n"))
         contentWidth = attributedLines.map { $0.size().width }.max() ?? 0
         leftOffset = min(leftOffset, maximumLeftOffset)
         needsDisplay = true
