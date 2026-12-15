@@ -27,6 +27,11 @@ nonisolated struct DocumentTabs: Equatable, Sendable {
         missingOnDisk.contains(id) || document(withID: id)?.isDirty == true
     }
 
+    /// The tabs among `ids` that hold unsaved changes (edited, or whose file was deleted), in tab order. O(T).
+    func unsavedDocuments(among ids: Set<UUID>) -> [OpenDocument] {
+        documents.filter { ids.contains($0.id) && ($0.isDirty || missingOnDisk.contains($0.id)) }
+    }
+
     func document(withID id: UUID) -> OpenDocument? {
         documents.first { $0.id == id }
     }

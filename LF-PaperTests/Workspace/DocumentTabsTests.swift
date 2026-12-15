@@ -153,6 +153,23 @@ struct DocumentTabsTests {
         #expect(before.closing([UUID()]) == before)
     }
 
+    // MARK: Unsaved tabs among some
+
+    @Test func unsavedTabsAmongSomeAreTheEditedAndTheMissingOnesInTabOrder() {
+        let edited = c.editing("changed")
+        let list = DocumentTabs(documents: [a, b, edited, d, e], activeID: a.id, missingOnDisk: [d.id])
+
+        let found = list.unsavedDocuments(among: [a.id, c.id, d.id, e.id])
+
+        #expect(found.map(\.id) == [c.id, d.id])
+    }
+
+    @Test func tabsOutsideTheSetAreNotAskedAbout() {
+        let list = DocumentTabs(documents: [a, b.editing("changed")], activeID: a.id, missingOnDisk: [])
+
+        #expect(list.unsavedDocuments(among: [a.id]).isEmpty)
+    }
+
     // MARK: Many tabs
 
     @Test func closingHalfOfManyTabsKeepsTheOtherHalfInOrder() {

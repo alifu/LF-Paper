@@ -140,7 +140,7 @@ final class WorkspaceModelTabsTests {
 
         model.closeTab(tab.id)
 
-        #expect(model.pendingAction == .closeTab(tab.id))
+        #expect(model.pendingAction == .closeTabs([tab.id]))
         #expect(tabNames(model) == ["a.md"])
     }
 

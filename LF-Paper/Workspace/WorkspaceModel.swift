@@ -18,7 +18,8 @@ import os
 final class WorkspaceModel {
     /// Something that would throw away unsaved changes and so waits for a decision first.
     enum PendingAction: Equatable {
-        case closeTab(UUID)
+        /// Closing these tabs, all or none: asked about once however many have unsaved changes.
+        case closeTabs([UUID])
         case openFolder(URL)
     }
 
@@ -165,7 +166,7 @@ final class WorkspaceModel {
     /// The files the pending prompt is about.
     var pendingActionDocuments: [OpenDocument] {
         switch pendingAction {
-        case .closeTab(let id): openTabs.document(withID: id).map { [$0] } ?? []
+        case .closeTabs(let ids): openTabs.unsavedDocuments(among: Set(ids))
         case .openFolder: unsavedDocuments
         case nil: []
         }
@@ -214,12 +215,14 @@ final class WorkspaceModel {
         guard let action = pendingAction else { return }
         pendingAction = nil
         switch (decision, action) {
-        case (.save, .closeTab(let id)):
-            if save(id) { removeTab(id) }
+        case (.save, .closeTabs(let ids)):
+            let unsaved = openTabs.unsavedDocuments(among: Set(ids))
+            // Stops at the first file that can't be saved, and then closes nothing.
+            if unsaved.allSatisfy({ save($0.id) }) { removeTabs(Set(ids)) }
         case (.save, .openFolder(let url)):
             if saveAll() { performOpenFolder(url) }
-        case (.discard, .closeTab(let id)):
-            removeTab(id)
+        case (.discard, .closeTabs(let ids)):
+            removeTabs(Set(ids))
         case (.discard, .openFolder(let url)):
             discardUnsavedChanges()
             performOpenFolder(url)
@@ -258,11 +261,20 @@ final class WorkspaceModel {
 
     /// Closes a tab, first asking about unsaved changes.
     func closeTab(_ id: UUID) {
-        guard !openTabs.hasUnsavedChanges(id) else {
-            pendingAction = .closeTab(id)
+        closeTabs([id])
+    }
+
+    /// Closes several tabs, first asking once about the ones with unsaved changes. Ids that aren't open
+    /// are ignored; nothing happens if none is.
+    func closeTabs(_ ids: [UUID]) {
+        let requested = Set(ids)
+        let open = openTabs.documents.filter { requested.contains($0.id) }
+        guard !open.isEmpty else { return }
+        guard openTabs.unsavedDocuments(among: requested).isEmpty else {
+            pendingAction = .closeTabs(open.map(\.id))
             return
         }
-        removeTab(id)
+        removeTabs(requested)
     }
 
     func closeActiveTab() {
@@ -422,8 +434,8 @@ final class WorkspaceModel {
         }
     }
 
-    private func removeTab(_ id: UUID) {
-        openTabs = openTabs.closing(id)
+    private func removeTabs(_ ids: Set<UUID>) {
+        openTabs = openTabs.closing(ids)
         syncSelectionWithActiveTab()
     }
 
