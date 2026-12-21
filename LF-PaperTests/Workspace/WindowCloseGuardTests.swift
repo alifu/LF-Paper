@@ -18,13 +18,15 @@ final class WindowCloseGuardTests {
     private var askedAbout: [String] = []
     private var answer: ((WorkspaceModel.UnsavedChangesDecision) -> Void)?
     private var closeCount = 0
+    private var event: NSEvent?
     private lazy var closeGuard = WindowCloseGuard(
         model: workspace.model,
         behavior: { [unowned self] in behavior },
         ask: { [unowned self] _, documents, answer in
             askedAbout = documents.map(\.url.lastPathComponent)
             self.answer = answer
-        }
+        },
+        currentEvent: { [unowned self] in event }
     )
 
     init() throws {
@@ -45,6 +47,67 @@ final class WindowCloseGuardTests {
     private func shouldClose() -> Bool {
         closeGuard.attach(to: window)
         return window.delegate?.windowShouldClose?(window) ?? true
+    }
+
+    private func keyPress(_ key: String, _ modifiers: NSEvent.ModifierFlags) throws -> NSEvent {
+        try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: 0,
+            context: nil, characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: 13
+        ))
+    }
+
+    @Test func commandWClosesTheActiveTabAndKeepsTheWindow() throws {
+        try workspace.open("a.md")
+        event = try keyPress("w", .command)
+
+        #expect(!shouldClose())
+        #expect(workspace.model.tabs.isEmpty)
+    }
+
+    @Test func commandWOnAnEditedTabAsksThroughTheWorkspace() throws {
+        try edit()
+        event = try keyPress("w", .command)
+
+        #expect(!shouldClose())
+        #expect(workspace.model.pendingAction != nil)
+        #expect(askedAbout.isEmpty) // the window itself isn't closing
+    }
+
+    @Test func commandWDoesNothingOnAPinnedTab() throws {
+        try workspace.open("a.md")
+        workspace.model.showScratchpad()
+        event = try keyPress("w", .command)
+
+        #expect(!shouldClose())
+        #expect(workspace.model.tabs.count == 1)
+    }
+
+    @Test func commandWClosesTheWindowWhenNoTabIsOpen() throws {
+        event = try keyPress("w", .command)
+
+        #expect(shouldClose())
+    }
+
+    @Test func otherShortcutsCloseTheWindowNotATab() throws {
+        try workspace.open("a.md")
+        event = try keyPress("w", [.command, .option]) // Close All
+
+        #expect(shouldClose())
+        #expect(workspace.model.tabs.count == 1)
+    }
+
+    /// Without the injected event: AppKit's own `performClose` while a real ⌘W is being handled.
+    @Test func performCloseDuringAQueuedCommandWClosesTheTab() throws {
+        try workspace.open("a.md")
+        let guardian = WindowCloseGuard(model: workspace.model)
+        guardian.attach(to: window)
+        NSApp.postEvent(try keyPress("w", .command), atStart: true)
+        _ = try #require(NSApp.nextEvent(matching: .keyDown, until: .now + 1, inMode: .default, dequeue: true))
+
+        window.performClose(nil)
+
+        #expect(workspace.model.tabs.isEmpty)
+        #expect(closeCount == 0)
     }
 
     @Test func closesWithoutAskingWhenNothingIsUnsaved() {

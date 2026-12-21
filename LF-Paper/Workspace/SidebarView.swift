@@ -45,6 +45,7 @@ struct SidebarView: View {
             .alert("Rename", isPresented: isPresenting($renameTarget), presenting: renameTarget) { item in
                 TextField("Name", text: $proposedName)
                 Button("Rename") { model.rename(item, to: proposedName) }
+                    .keyboardShortcut(.defaultAction)
                 Button("Cancel", role: .cancel) {}
             }
             .confirmationDialog(
@@ -79,6 +80,11 @@ struct SidebarView: View {
             menu(for: urls.first.flatMap(model.item(at:)))
         } primaryAction: { urls in
             toggleFolder(at: urls.first)
+        }
+        .onKeyPress(.return) {
+            guard let item = model.selection.flatMap(model.item(at:)) else { return .ignored }
+            beginRename(item)
+            return .handled
         }
         .onDeleteCommand {
             trashTarget = model.selection.flatMap(model.item(at:))

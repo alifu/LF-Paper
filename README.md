@@ -64,7 +64,8 @@ xattr -dr com.apple.quarantine /Applications/LF-Paper.app
   never saved or counted as an unsaved change.
 
 **Any file**
-- Every text-like file opens, edits, saves and renames, in its own encoding (UTF-8, UTF-16 and
+- Every text-like file opens, edits, saves (⌘S, or ⌥⌘S for all) and renames (press Return on it in
+  the sidebar), in its own encoding (UTF-8, UTF-16 and
   others are detected and kept), and shows up in Quick Open and the folder search.
 - Big files stay responsive. Up to 2 MB gets the full editor; larger files stay editable but
   without syntax highlighting; files over 100 MB (change it in Settings) open read-only in a

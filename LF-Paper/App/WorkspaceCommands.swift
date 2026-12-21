@@ -33,42 +33,17 @@ struct WorkspaceCommands: Commands {
                 .disabled(workspace == nil)
             openRecentMenu
         }
+        // These replace Print, which the app doesn't have. A WindowGroup app has no `.saveItem`
+        // group, and SwiftUI silently drops commands placed there.
         CommandGroup(replacing: .printItem) {
-            Button("Quick Open…") { workspace?.isQuickOpenPresented = true }
-                .keyboardShortcut("p")
-                .disabled(workspace?.rootURL == nil)
-            Button("Find in Folder…") { workspace?.showFolderSearch() }
-                .keyboardShortcut("f", modifiers: [.command, .shift])
-                .disabled(workspace?.rootURL == nil)
-            Button("Replace in Folder…") { workspace?.showFolderReplace() }
-                .keyboardShortcut("f", modifiers: [.command, .option, .shift])
-                .disabled(workspace?.rootURL == nil)
+            saveItems
+            Divider()
+            findItems
         }
         CommandGroup(after: .undoRedo) {
             // Tabs edited by Replace All undo with their own ⌘Z; this puts back the files it wrote.
             Button("Undo Replace All") { workspace?.undoReplaceAll() }
                 .disabled(workspace?.replace.canUndo != true)
-        }
-        CommandGroup(replacing: .saveItem) {
-            Button(workspace?.document == nil ? "Close" : "Close Tab") { close() }
-                .keyboardShortcut("w")
-                .disabled(workspace?.isScratchpadActive == true || workspace?.isJSONPreviewActive == true) // the pinned tabs can't be closed
-            Button("Save") { workspace?.save() }
-                .keyboardShortcut("s")
-                .disabled(workspace?.activeTabHasUnsavedChanges != true)
-            Button("Save All") { workspace?.saveAll() }
-                .keyboardShortcut("s", modifiers: [.command, .option])
-                .disabled(workspace?.hasUnsavedChanges != true)
-            Divider()
-            Button("Compare with Saved Version") { show(workspace?.comparisonWithSavedVersion()) }
-                .disabled(workspace?.activeTabHasUnsavedChanges != true)
-            Button("Compare with Last Commit") { compareWithLastCommit() }
-                .disabled(workspace?.document == nil || workspace?.isInGitRepository != true)
-            Divider()
-            Button("Export as HTML…") { workspace.map { MarkdownExportPanel.export(.html, from: $0) } }
-                .disabled(workspace?.isMarkdownDocument != true)
-            Button("Export as PDF…") { workspace.map { MarkdownExportPanel.export(.pdf, from: $0) } }
-                .disabled(workspace?.isMarkdownDocument != true)
         }
         CommandGroup(after: .sidebar) {
             viewItems
@@ -113,15 +88,40 @@ struct WorkspaceCommands: Commands {
         .disabled(workspace == nil)
     }
 
-    /// Closes the active tab, or the window when no file is open (or another window is in front).
-    /// Does nothing while the scratchpad is showing.
-    private func close() {
-        guard workspace?.isScratchpadActive != true, workspace?.isJSONPreviewActive != true else { return }
-        if let workspace, workspace.document != nil {
-            workspace.closeActiveTab()
-        } else {
-            NSApp.keyWindow?.performClose(nil)
-        }
+    @ViewBuilder
+    private var saveItems: some View {
+        // ⌘W belongs to AppKit's Close; `WindowCloseGuard` turns that key press into Close Tab.
+        Button("Close Tab") { workspace?.closeActiveTab() }
+            .disabled(workspace?.document == nil)
+        Button("Save") { workspace?.save() }
+            .keyboardShortcut("s")
+            .disabled(workspace?.activeTabHasUnsavedChanges != true)
+        Button("Save All") { workspace?.saveAll() }
+            .keyboardShortcut("s", modifiers: [.command, .option])
+            .disabled(workspace?.hasUnsavedChanges != true)
+        Divider()
+        Button("Compare with Saved Version") { show(workspace?.comparisonWithSavedVersion()) }
+            .disabled(workspace?.activeTabHasUnsavedChanges != true)
+        Button("Compare with Last Commit") { compareWithLastCommit() }
+            .disabled(workspace?.document == nil || workspace?.isInGitRepository != true)
+        Divider()
+        Button("Export as HTML…") { workspace.map { MarkdownExportPanel.export(.html, from: $0) } }
+            .disabled(workspace?.isMarkdownDocument != true)
+        Button("Export as PDF…") { workspace.map { MarkdownExportPanel.export(.pdf, from: $0) } }
+            .disabled(workspace?.isMarkdownDocument != true)
+    }
+
+    @ViewBuilder
+    private var findItems: some View {
+        Button("Quick Open…") { workspace?.isQuickOpenPresented = true }
+            .keyboardShortcut("p")
+            .disabled(workspace?.rootURL == nil)
+        Button("Find in Folder…") { workspace?.showFolderSearch() }
+            .keyboardShortcut("f", modifiers: [.command, .shift])
+            .disabled(workspace?.rootURL == nil)
+        Button("Replace in Folder…") { workspace?.showFolderReplace() }
+            .keyboardShortcut("f", modifiers: [.command, .option, .shift])
+            .disabled(workspace?.rootURL == nil)
     }
 
     private func compareWithLastCommit() {
